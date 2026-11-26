@@ -11,6 +11,7 @@ import { modules, type Tenant, type TenantTier, type ModuleKey } from "@/data/su
 import { superadminActions } from "@/hooks/useSuperadminStore";
 import { useScopedSuperadminStore } from "@/lib/superadminScope";
 import { tenantCommercial, tenantCommercialSchema } from "@/lib/tenantCommercial";
+import { RefreshCw } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PartnerFormDialog } from "@/components/superadmin/PartnerFormDialog";
 
@@ -25,7 +26,16 @@ const schema = z.object({
   storesCount: z.coerce.number().int().min(0).max(100000),
   monthlyRevenue: z.coerce.number().min(0).max(10000000),
   modules: z.array(z.string()).min(1, "Select at least one module"),
+  currency: z.string().min(3).max(3),
+  timezone: z.string().min(1).max(60),
+  internalTenantId: z.string().trim().max(60).regex(/^[A-Za-z0-9_-]*$/, "Letters, numbers, - and _ only"),
+  customerMasterUuid: z.string().trim().regex(/^$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "Must be a valid UUID"),
 });
+
+const CURRENCIES = [["USD","US Dollar"],["EUR","Euro"],["GBP","British Pound"],["PLN","Polish Zloty"],["INR","Indian Rupee"],["CHF","Swiss Franc"],["AED","UAE Dirham"],["SGD","Singapore Dollar"],["AUD","Australian Dollar"],["CAD","Canadian Dollar"]];
+const TIMEZONES = ["UTC","Europe/London","Europe/Paris","Europe/Berlin","Europe/Warsaw","Europe/Ljubljana","America/New_York","America/Chicago","America/Los_Angeles","Asia/Kolkata","Asia/Dubai","Asia/Singapore","Australia/Sydney"];
+const genInternalId = () => `t-${crypto.randomUUID().slice(0, 8)}`;
+const genUuid = () => crypto.randomUUID();
 
 interface Props {
   open: boolean;
@@ -49,6 +59,10 @@ const empty = {
   storeFormat: "single" as "chain" | "single",
   deployment: "cloud" as "cloud" | "onprem" | "hybrid",
   modules: ["admin"] as string[],
+  currency: "USD",
+  timezone: "UTC",
+  internalTenantId: "",
+  customerMasterUuid: "",
 };
 
 export function TenantFormDialog({ open, onOpenChange, tenant }: Props) {
@@ -69,9 +83,13 @@ export function TenantFormDialog({ open, onOpenChange, tenant }: Props) {
         ...tenantCommercial(tenant),
         deployment: tenant.deployment ?? "cloud",
         partnerId: tenant.partnerId ?? "",
+        currency: tenant.currency ?? "USD",
+        timezone: tenant.timezone ?? "UTC",
+        internalTenantId: tenant.internalTenantId ?? tenant.id,
+        customerMasterUuid: tenant.customerMasterUuid ?? "",
       });
     } else {
-      setForm(empty);
+      setForm({ ...empty, internalTenantId: genInternalId(), customerMasterUuid: genUuid() });
     }
     setErrors({});
   }, [tenant, open]);
@@ -89,6 +107,8 @@ export function TenantFormDialog({ open, onOpenChange, tenant }: Props) {
       setErrors(errs);
       return;
     }
+    parsed.data.internalTenantId ||= genInternalId();
+    parsed.data.customerMasterUuid ||= genUuid();
     const data = { ...parsed.data, ...commercial.data, partnerId: form.salesChannel === "partner" ? form.partnerId : "", modules: parsed.data.modules as ModuleKey[] } as Omit<Tenant, "id" | "createdAt" | "usersCount">;
     if (isEdit && tenant) {
       superadminActions.updateTenant(tenant.id, data);
@@ -168,8 +188,20 @@ export function TenantFormDialog({ open, onOpenChange, tenant }: Props) {
           <Field label="Stores" error={errors.storesCount}>
             <Input aria-label="Stores" type="number" min={1} disabled={form.storeFormat === "single"} value={form.storesCount} onChange={(e) => setForm({ ...form, storesCount: Number(e.target.value) })} className="bg-white/5 border-white/10 text-white" />
           </Field>
-          <Field label="Monthly revenue (USD)" error={errors.monthlyRevenue}>
+          <Field label={`Monthly revenue (${form.currency})`} error={errors.monthlyRevenue}>
             <Input type="number" value={form.monthlyRevenue} onChange={(e) => setForm({ ...form, monthlyRevenue: Number(e.target.value) })} className="bg-white/5 border-white/10 text-white" />
+          </Field>
+          <Field label="Timezone" error={errors.timezone}>
+            <Select value={form.timezone} onValueChange={(v) => setForm({ ...form, timezone: v })}>
+              <SelectTrigger aria-label="Timezone"><SelectValue /></SelectTrigger>
+              <SelectContent className="dark">{TIMEZONES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+            </Select>
+          </Field>
+          <Field label="Currency" error={errors.currency}>
+            <Select value={form.currency} onValueChange={(v) => setForm({ ...form, currency: v })}>
+              <SelectTrigger aria-label="Currency"><SelectValue /></SelectTrigger>
+              <SelectContent className="dark">{CURRENCIES.map(([c, n]) => <SelectItem key={c} value={c}>{c} — {n}</SelectItem>)}</SelectContent>
+            </Select>
           </Field>
           <Field label="Core deployment" error={errors.deployment}>
             <Select value={form.deployment} onValueChange={(value: "cloud" | "onprem" | "hybrid") => setForm({ ...form, deployment: value })}>
@@ -189,6 +221,8 @@ export function TenantFormDialog({ open, onOpenChange, tenant }: Props) {
               <option value="suspended">Suspended</option>
             </select>
           </Field>
+          <IdField label="Internal tenant ID" error={errors.internalTenantId} value={form.internalTenantId} onChange={(v) => setForm({ ...form, internalTenantId: v })} onRegen={() => setForm({ ...form, internalTenantId: genInternalId() })} />
+          <IdField label="Customer Master tenant UUID" error={errors.customerMasterUuid} value={form.customerMasterUuid} onChange={(v) => setForm({ ...form, customerMasterUuid: v })} onRegen={() => setForm({ ...form, customerMasterUuid: genUuid() })} />
         </div>
 
         <div>
@@ -225,4 +259,14 @@ const Field = ({ label, error, children }: { label: string; error?: string; chil
     {children}
     {error && <div className="text-xs text-[hsl(4,84%,75%)] mt-1">{error}</div>}
   </div>
+);
+
+const IdField = ({ label, error, value, onChange, onRegen }: { label: string; error?: string; value: string; onChange: (v: string) => void; onRegen: () => void }) => (
+  <Field label={label} error={error}>
+    <div className="flex gap-2">
+      <Input aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="bg-white/5 border-white/10 text-white font-mono text-xs" />
+      <Button type="button" variant="outline" size="icon" aria-label={`Regenerate ${label}`} onClick={onRegen} className="shrink-0 bg-transparent border-white/20 text-white hover:bg-white/5"><RefreshCw className="h-4 w-4" /></Button>
+    </div>
+    <div className="text-[11px] text-slate-500 mt-1">Pre-filled — edit or clear to auto-generate on save</div>
+  </Field>
 );

@@ -54,6 +54,10 @@ export interface Tenant {
   partnerId?: string;
   storeFormat?: "chain" | "single";
   deployment?: "cloud" | "onprem" | "hybrid";
+  currency?: string;
+  timezone?: string;
+  internalTenantId?: string;
+  customerMasterUuid?: string;
 }
 
 export interface Partner {
