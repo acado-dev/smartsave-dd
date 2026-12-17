@@ -101,15 +101,16 @@ export function canAccess(
     | "audit"
     | "products"
     | "subscriptions"
-    | "partners",
+    | "partners"
+    | "stores",
   persona: SuperadminSession["persona"] | undefined,
 ) {
   if (!persona || persona === "platform") return true;
   if (persona === "organization") {
-    return ["dashboard", "tenants", "organization", "users", "roles", "modules", "audit", "subscriptions"].includes(section);
+    return ["dashboard", "tenants", "organization", "users", "roles", "modules", "audit", "subscriptions", "stores"].includes(section);
   }
-  if (persona === "partner") return ["dashboard", "tenants", "subscriptions", "partners"].includes(section);
+  if (persona === "partner") return ["dashboard", "tenants", "subscriptions", "partners", "stores"].includes(section);
   if (persona === "store") return ["dashboard", "organization", "users", "audit"].includes(section);
   // tenant
-  return ["dashboard", "organization", "users", "roles", "audit", "subscriptions"].includes(section);
+  return ["dashboard", "organization", "users", "roles", "audit", "subscriptions", "stores"].includes(section);
 }

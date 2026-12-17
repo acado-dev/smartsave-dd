@@ -10,6 +10,7 @@ import {
   ScrollText,
   PackageSearch,
   CreditCard,
+  Store,
 } from "lucide-react";
 import ithinaLogoWhite from "@/assets/ithina-logo-white.png";
 import ithinaLogoDark from "@/assets/ithina-logo.png";
@@ -38,6 +39,7 @@ const overview: Item[] = [
 const governance: Item[] = [
   { title: "Tenants", url: "/superadmin/tenants", icon: Building2, section: "tenants" },
   { title: "Organization Tree", url: "/superadmin/organization", icon: Network, section: "organization" },
+  { title: "Stores & Subscriptions", url: "/superadmin/stores", icon: Store, section: "stores" },
   { title: "Users", url: "/superadmin/users", icon: Users, section: "users" },
 ];
 
@@ -53,7 +55,7 @@ const access: Item[] = [
   { title: "Guardrails", url: "/superadmin/guardrails", icon: GitBranch, section: "guardrails" },
 ];
 
-const partnerTitles: Record<string, string> = { dashboard: "Partner Dashboard", tenants: "My Customers", partners: "My Portfolio" };
+const partnerTitles: Record<string, string> = { dashboard: "Partner Dashboard", tenants: "My Customers", partners: "My Portfolio", stores: "Customer Stores" };
 
 const compliance: Item[] = [
   { title: "Audit Log", url: "/superadmin/audit", icon: ScrollText, section: "audit" },

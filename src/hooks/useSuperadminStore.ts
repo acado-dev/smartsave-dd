@@ -18,12 +18,14 @@ import {
 } from "@/data/superadminData";
 import { partnerKey, reconcilePartners } from "@/lib/partnerReporting";
 import { addPartnerDemoData } from "@/data/partnerDemoData";
+import { addStoreTreeDemoData } from "@/data/storeTreeDemoData";
 
 // ─── Storage layer ────────────────────────────────────────────────────
 const STORAGE_KEY = "ithina.superadmin.v2";
 
 interface StoreShape {
   partnerDemoSeeded: boolean;
+  storeTreeDemoSeeded: boolean;
   partners: Partner[];
   tenants: Tenant[];
   locations: Location[];
@@ -37,8 +39,9 @@ interface StoreShape {
 
 const seed = (): StoreShape => ({
   partnerDemoSeeded: true,
+  storeTreeDemoSeeded: true,
   ...addPartnerDemoData(structuredClone(seedTenants), []),
-  locations: structuredClone(seedLocations),
+  locations: addStoreTreeDemoData(structuredClone(seedLocations), seedTenants.map((t) => t.id)),
   users: structuredClone(seedUsers),
   roles: structuredClone(seedRoles),
   guardrails: structuredClone(seedGuardrails),
@@ -62,12 +65,17 @@ const load = (): StoreShape => {
     const upgraded = parsed.partnerDemoSeeded === true
       ? existing
       : addPartnerDemoData(existing.tenants, existing.partners);
-    // Save the migration immediately so subsequent edits are never seeded again.
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...parsed, ...upgraded, partnerDemoSeeded: true }));
+    const savedLocations = arr<Location>(parsed.locations, fallback.locations);
+    const locations = parsed.storeTreeDemoSeeded === true
+      ? savedLocations
+      : addStoreTreeDemoData(savedLocations, upgraded.tenants.map((t) => t.id));
+    // Save the migrations immediately so subsequent edits are never seeded again.
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...parsed, ...upgraded, locations, partnerDemoSeeded: true, storeTreeDemoSeeded: true }));
     return {
       partnerDemoSeeded: true,
+      storeTreeDemoSeeded: true,
       ...upgraded,
-      locations: arr(parsed.locations, fallback.locations),
+      locations,
       users: arr(parsed.users, fallback.users),
       roles: arr(parsed.roles, fallback.roles),
       guardrails: arr(parsed.guardrails, fallback.guardrails),

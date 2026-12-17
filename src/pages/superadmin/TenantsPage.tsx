@@ -238,6 +238,7 @@ export default function TenantsPage() {
               </div>
               <LicenseMixChips groups={mixOf(t.id)} />
               <SubscriptionStrip sm={summary(t.id)} onOpen={() => setSelected(t)} />
+              <Button asChild variant="outline" size="sm" className="my-3 w-full" onClick={(e) => e.stopPropagation()}><Link to={`/superadmin/stores?tenant=${encodeURIComponent(t.id)}`}>Browse stores and subscriptions</Link></Button>
               <div className="flex flex-wrap gap-1">
                 {t.modules.slice(0, 4).map((m) => {
                   const mod = modules.find((x) => x.key === m);
@@ -283,6 +284,7 @@ export default function TenantsPage() {
                     {selectedPartner && <><dt className="text-muted-foreground">Partner type / status</dt><dd className="text-foreground">{selectedPartner.type} · {selectedPartner.status}</dd><dt className="text-muted-foreground">Partner contact</dt><dd className="text-foreground break-words">{selectedPartner.primaryContact || "—"}<div className="text-xs text-muted-foreground">{selectedPartner.contactEmail}</div></dd></>}
                   </dl>
                   {isPlatform && selectedPartner && <Button asChild variant="outline" size="sm"><Link to={`/superadmin/partners?partner=${encodeURIComponent(selectedPartner.id)}`}>View partner dashboard</Link></Button>}
+                  <Button asChild variant="outline" size="sm" className="ml-0"><Link to={`/superadmin/stores?tenant=${encodeURIComponent(selected.id)}`}>Browse stores and subscriptions</Link></Button>
                 </div>
                 <div>
                   <div className="text-xs uppercase tracking-wider text-slate-500 mb-2">Licences procured</div>

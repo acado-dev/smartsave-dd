@@ -10,6 +10,8 @@ import {
 } from "@/hooks/useCatalogStore";
 import { Plus, Pencil, Trash2, ShoppingCart, RefreshCw, AlertTriangle, ShieldCheck, Eye } from "lucide-react";
 import { toast } from "sonner";
+import { useSuperadminStore } from "@/hooks/useSuperadminStore";
+import { ancestorIds } from "@/lib/storeSubscriptions";
 
 export const fieldCls = "bg-white/5 border-white/10 text-slate-200";
 export const selectCls = "w-full h-10 rounded-md px-3 text-sm bg-white/5 border border-white/10 text-slate-200 [&>option]:bg-[hsl(222,47%,10%)]";
@@ -130,8 +132,10 @@ export function CustomerProductsPanel({ tenantId, readOnly = false }: { tenantId
 
 export function SubscriptionDetailDialog({ cp, tenantName, onClose }: { cp: CustomerProduct; tenantName?: string; onClose: () => void }) {
   const { skus, nodes, relationships } = useCatalogStore();
+  const { locations } = useSuperadminStore();
   const sku = skus.find((s) => s.id === cp.skuId);
   if (!sku) return null;
+  const assignedStores = (cp.locationIds ?? []).map((id) => locations.find((l) => l.id === id)?.name).filter(Boolean).join(", ");
   const st = effectiveStatus(cp);
   const node = nodes.find((x) => x.id === sku.nodeId);
   const productId = node?.kind === "variant" ? node.parentId : node?.id;
@@ -162,7 +166,7 @@ export function SubscriptionDetailDialog({ cp, tenantName, onClose }: { cp: Cust
             <UsageBar used={cp.used} total={cp.quantity} />
           </div>
           <F k="Value" v={`${(sku.price * cp.quantity).toLocaleString()} ${sku.currency}${sku.billing === "subscription" ? (sku.term === "annual" ? " / year" : " / month") : ""}`} />
-          <F k="Assigned to" v={cp.assignedTo || "All locations"} />
+          <F k="Assigned to" v={assignedStores || cp.assignedTo || "All stores"} />
           {requires.length > 0 && <div className="col-span-2"><F k="Requires" v={requires.join(", ")} /></div>}
         </div>
         <DialogFooter><Button variant="outline" className="bg-transparent border-white/20 text-white" onClick={onClose}>Close</Button></DialogFooter>
@@ -183,6 +187,7 @@ export function MappingDialog({ tenantId, tenants, cp, onClose }: {
   tenantId?: string; tenants?: { id: string; name: string }[]; cp?: CustomerProduct; onClose: () => void;
 }) {
   const { skus, nodes } = useCatalogStore();
+  const { locations } = useSuperadminStore();
   const sellable = skus.filter((s) => s.status === "approved" || s.id === cp?.skuId);
   const today = new Date().toISOString().slice(0, 10);
   const topCats = nodes.filter((x) => x.parentId === null);
@@ -195,6 +200,14 @@ export function MappingDialog({ tenantId, tenants, cp, onClose }: {
     source: "E-Com Portal", orderRef: "", startDate: today, endDate: "", status: "active", autoRenew: true, assignedTo: "",
   });
   const sku = skus.find((s) => s.id === f.skuId);
+  const storeNodes = locations.filter((l) => l.tenantId === f.tenantId && l.type !== "Department");
+  const orderedNodes = (() => {
+    const out: typeof storeNodes = [];
+    const walk = (parentId: string | null) => storeNodes.filter((l) => (parentId ? l.parentId === parentId : !l.parentId || !storeNodes.some((p) => p.id === l.parentId))).forEach((l) => { if (!out.includes(l)) { out.push(l); walk(l.id); } });
+    walk(null);
+    return out;
+  })();
+  const toggleNode = (id: string) => setF((prev) => ({ ...prev, locationIds: prev.locationIds?.includes(id) ? prev.locationIds.filter((x) => x !== id) : [...(prev.locationIds ?? []), id] }));
   const pickSku = (id: string) => {
     const k = skus.find((s) => s.id === id);
     setF({ ...f, skuId: id, endDate: k?.billing === "subscription" ? addTerm(f.startDate, k.term) : "", usageUnit: k?.attributes.toLowerCase().includes("store") ? "stores" : f.usageUnit });
@@ -221,7 +234,7 @@ export function MappingDialog({ tenantId, tenants, cp, onClose }: {
         <div className="space-y-3">
           {tenants && !cp && (
             <div><Label>Customer</Label>
-              <select className={selectCls} value={f.tenantId} onChange={(e) => setF({ ...f, tenantId: e.target.value })}>
+              <select className={selectCls} value={f.tenantId} onChange={(e) => setF({ ...f, tenantId: e.target.value, locationIds: [] })}>
                 {tenants.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
             </div>
@@ -267,6 +280,20 @@ export function MappingDialog({ tenantId, tenants, cp, onClose }: {
             </div>
             <div><Label>Assigned to</Label><Input className={fieldCls} value={f.assignedTo ?? ""} onChange={(e) => setF({ ...f, assignedTo: e.target.value })} placeholder="All locations" /></div>
           </div>
+          {orderedNodes.length > 0 && (
+            <fieldset>
+              <legend className="text-sm font-medium">Stores covered</legend>
+              <p className="text-[11px] text-slate-400 mb-1">Leave everything unticked to cover all stores. Ticking a region covers every store below it.</p>
+              <div className="max-h-40 overflow-y-auto rounded border border-white/10 p-2 space-y-1">
+                {orderedNodes.map((l) => (
+                  <label key={l.id} className="flex items-center gap-2 text-xs" style={{ paddingLeft: ancestorIds(storeNodes, l.id).length * 14 }}>
+                    <input type="checkbox" checked={!!f.locationIds?.includes(l.id)} onChange={() => toggleNode(l.id)} />
+                    <span className="break-words">{l.name}</span><span className="text-slate-500">{l.type}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           {sku && nodes.find((x) => x.id === catOf(sku.nodeId))?.name === "Ithina Core" && (
             <div><Label>Deployment</Label>
               <div className="grid grid-cols-2 gap-2 mt-1">

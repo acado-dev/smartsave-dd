@@ -56,6 +56,8 @@ export interface CustomerProduct {
   autoRenew?: boolean;
   /** Stores/locations this mapping is assigned to (free text). */
   assignedTo?: string;
+  /** Store-tree nodes (stores, regions…) this line is assigned to. Empty = every store of the customer. */
+  locationIds?: string[];
   /** Ithina Core only: where the platform runs for this customer. */
   deployment?: "On-Prem" | "Cloud";
 }
@@ -69,13 +71,39 @@ interface CatalogState {
   customerProducts: CustomerProduct[];
   systems: ConnectedSystem[];
   catalogVersion: number;
+  /** One-time additive demo of store-level subscriptions has been applied. */
+  storeDemoSeeded?: boolean;
 }
+
+/** Illustrative lines assigned to regions and single stores, so the store tree shows differences between stores. */
+const storeDemoLines: CustomerProduct[] = [
+  { id: "cp-s1", tenantId: "t-freshmart", skuId: "k9", quantity: 4, used: 4, usageUnit: "stores", source: "Partner", orderRef: "NS-2041", startDate: "2026-02-14", endDate: "2027-02-13", status: "active", autoRenew: true, deployment: "Cloud" },
+  { id: "cp-s2", tenantId: "t-freshmart", skuId: "k6", quantity: 2, used: 2, usageUnit: "stores", source: "Partner", orderRef: "NS-2042", startDate: "2026-07-01", endDate: "2027-06-30", status: "active", autoRenew: true, assignedTo: "Kitsilano, Commercial Drive", locationIds: ["l-fm-01", "l-fm-02"] },
+  { id: "cp-s3", tenantId: "t-freshmart", skuId: "k3", quantity: 800, used: 640, usageUnit: "labels", source: "Partner", orderRef: "NS-2043", startDate: "2026-07-01", endDate: "", status: "active", assignedTo: "Burnaby", locationIds: ["l-fm-03"] },
+  { id: "cp-s4", tenantId: "t-greenleaf", skuId: "k9", quantity: 22, used: 22, usageUnit: "stores", source: "Partner", orderRef: "NS-1877", startDate: "2026-09-18", endDate: "2027-09-17", status: "active", autoRenew: true, deployment: "On-Prem" },
+  { id: "cp-s5", tenantId: "t-greenleaf", skuId: "k7", quantity: 8, used: 6, usageUnit: "stores", source: "Partner", orderRef: "NS-1902", startDate: "2026-01-11", endDate: "2027-01-10", status: "active", autoRenew: false, assignedTo: "West Coast Region", locationIds: ["l-gl-west"] },
+  { id: "cp-s6", tenantId: "t-infomil", skuId: "k9", quantity: 156, used: 150, usageUnit: "stores", source: "Partner", orderRef: "ES-3310", startDate: "2026-01-30", endDate: "2027-01-29", status: "active", autoRenew: true, deployment: "Cloud" },
+  { id: "cp-s7", tenantId: "t-infomil", skuId: "k6", quantity: 40, used: 34, usageUnit: "stores", source: "Partner", orderRef: "ES-3355", startDate: "2026-04-01", endDate: "2027-03-31", status: "active", autoRenew: true, assignedTo: "Île-de-France Region", locationIds: ["l-im-idf"] },
+  { id: "cp-s8", tenantId: "t-infomil", skuId: "k12", quantity: 120, used: 96, usageUnit: "displays", source: "Partner", orderRef: "ES-3402", startDate: "2026-06-15", endDate: "", status: "active", assignedTo: "Toulouse Blagnac", locationIds: ["l-im-occ-01"] },
+  { id: "cp-s9", tenantId: "t-zabka", skuId: "k7", quantity: 400, used: 310, usageUnit: "stores", source: "Partner", orderRef: "ES-2987", startDate: "2026-06-01", endDate: "2027-05-31", status: "active", autoRenew: true, assignedTo: "Warsaw Region", locationIds: ["l-zab-warsaw"] },
+];
+
+/** Additive and one-time: never touches lines the user already has, apart from linking the Texas sample to its region. */
+const addStoreDemo = (lines: CustomerProduct[]): CustomerProduct[] => [
+  ...lines.map((c) => (c.id === "cp1" && c.assignedTo === "All Texas stores" && !c.locationIds ? { ...c, locationIds: ["l-bu-tx"] } : c)),
+  ...storeDemoLines.filter((d) => !lines.some((c) => c.id === d.id)).map((d) => ({ ...d })),
+];
 
 // ─── Seed ─────────────────────────────────────────────────────────────
 const n = (id: string, parentId: string | null, kind: NodeKind, name: string, code: string, description = ""): CatalogNode =>
   ({ id, parentId, kind, name, code, description, status: "approved" });
 
-const seed = (): CatalogState => ({
+const seed = (): CatalogState => {
+  const base = baseSeed();
+  return { ...base, customerProducts: addStoreDemo(base.customerProducts), storeDemoSeeded: true };
+};
+
+const baseSeed = (): CatalogState => ({
   nodes: [
     { ...n("c-core", null, "group", "Ithina Core", "CORE", "Device connectivity, abstraction, control, orchestration, monitoring and lifecycle platform."), mandatory: true },
     n("f-core-platform", "c-core", "group", "Core Platform", "CORE-PLT"),
@@ -158,7 +186,13 @@ const load = (): CatalogState => {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const p = JSON.parse(raw);
-      if (p && Array.isArray(p.nodes) && Array.isArray(p.skus)) return { ...seed(), ...p };
+      if (p && Array.isArray(p.nodes) && Array.isArray(p.skus)) {
+        const merged: CatalogState = { ...seed(), ...p };
+        if (p.storeDemoSeeded === true) return merged;
+        const upgraded = { ...merged, customerProducts: addStoreDemo(merged.customerProducts), storeDemoSeeded: true };
+        localStorage.setItem(KEY, JSON.stringify(upgraded));
+        return upgraded;
+      }
     }
   } catch { /* ignore */ }
   return seed();

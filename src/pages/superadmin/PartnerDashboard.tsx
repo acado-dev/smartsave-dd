@@ -94,7 +94,7 @@ export default function PartnerDashboard() {
                 const next = nextRenewal(t.id);
                 return (
                   <tr key={t.id} className="border-b border-border last:border-0">
-                    <td className="p-2.5 font-medium min-w-40">{t.name}<div className="text-xs text-muted-foreground font-normal">{t.industry} · {t.country}</div></td>
+                    <td className="p-2.5 font-medium min-w-40">{t.name}<div className="text-xs text-muted-foreground font-normal">{t.industry} · {t.country}</div><Button asChild variant="link" size="sm" className="h-auto p-0 text-xs"><Link to={`/superadmin/stores?tenant=${encodeURIComponent(t.id)}`}>Browse stores</Link></Button></td>
                     <td className="p-2.5 whitespace-nowrap">{(t.storeFormat ?? (t.storesCount === 1 ? "single" : "chain")) === "single" ? "Single store" : "Chain"}</td>
                     <td className="p-2.5">{n(t.storesCount)}</td>
                     <td className="p-2.5 whitespace-nowrap">{tenantDeploymentLabel(t, coreDeployment(cat, [t.id]))}</td>

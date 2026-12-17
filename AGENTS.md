@@ -6,3 +6,4 @@
 - Organization Tree groups tenant selection by commercial partner without adding partners to the access hierarchy; distinguish configured store nodes from customer store totals and show tenant licence summaries only to platform/organization personas.
 - Superadmin personas are platform, partner, organization, tenant and store; partner sign-in resolves from the Partner Master contact email and every screen reads data through useScopedSuperadminStore plus canAccess/usePersonaGuard, so scope rules live in one place.
 - Workspace alerts are derived by the pure buildAlerts in src/lib/workspaceAlerts.ts from already-scoped data (never stored), so the dashboard panel and header bell always agree.
+- Store-level subscriptions are derived, not stored per store: `CustomerProduct.locationIds` names store-tree nodes (empty = all stores) and the pure helpers in src/lib/storeSubscriptions.ts decide coverage, so every screen agrees on what applies to a store.
