@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useSuperadminStore } from "@/hooks/useSuperadminStore";
 import { useSuperadminAuth, type SuperadminSession } from "@/contexts/SuperadminAuthContext";
+import { partnerCustomers } from "@/lib/partnerReporting";
 
 /**
  * Returns the superadmin store filtered to whatever the signed-in persona is allowed to see.
@@ -16,6 +17,15 @@ export function useScopedSuperadminStore() {
 function scope(full: ReturnType<typeof useSuperadminStore>, session: SuperadminSession | null) {
   // Not logged in or platform admin → full data.
   if (!session || session.persona === "platform") return full;
+
+  if (session.persona === "partner") {
+    // A partner sees only its own master record and the customers attributed to it,
+    // never the customers' users, roles, audit trail or guardrails.
+    const partners = full.partners.filter((p) => p.id === session.partnerId);
+    const tenants = partners[0] ? partnerCustomers(partners[0], full.tenants) : [];
+    const ids = new Set(tenants.map((t) => t.id));
+    return { ...full, partners, tenants, locations: full.locations.filter((l) => ids.has(l.tenantId)), users: [], roles: [], audit: [], guardrails: [] };
+  }
 
   const tenantId = session.tenantId;
 
@@ -58,9 +68,11 @@ function scope(full: ReturnType<typeof useSuperadminStore>, session: SuperadminS
     return true;
   });
 
-  const audit = full.audit.filter(
+  const tenantAudit = full.audit.filter(
     (a) => a.tenant === session.tenantName || a.tenant === full.tenants.find((t) => t.id === tenantId)?.name,
   );
+  // A store admin only sees activity by people in their store.
+  const audit = session.persona === "store" ? tenantAudit.filter((a) => users.some((u) => u.name === a.actor)) : tenantAudit;
 
   // Guardrails are platform-managed in the demo; tenant personas don't see them.
   const guardrails = session.persona === "organization" ? full.guardrails : [];
@@ -96,6 +108,8 @@ export function canAccess(
   if (persona === "organization") {
     return ["dashboard", "tenants", "organization", "users", "roles", "modules", "audit", "subscriptions"].includes(section);
   }
+  if (persona === "partner") return ["dashboard", "tenants", "subscriptions", "partners"].includes(section);
+  if (persona === "store") return ["dashboard", "organization", "users", "audit"].includes(section);
   // tenant
   return ["dashboard", "organization", "users", "roles", "audit", "subscriptions"].includes(section);
 }

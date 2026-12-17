@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Crown, Building2, Users, ShieldCheck, ArrowRight, Sun, Moon } from "lucide-react";
+import { Crown, Building2, Users, ShieldCheck, ArrowRight, Sun, Moon, Handshake, Store } from "lucide-react";
 import ithinaLogoWhite from "@/assets/ithina-logo-white.png";
 import ithinaLogoDark from "@/assets/ithina-logo.png";
 import { useSuperadminAuth, DEMO_ACCOUNTS } from "@/contexts/SuperadminAuthContext";
@@ -20,6 +20,8 @@ const personaIcon: Record<string, any> = {
 function iconFor(label: string) {
   if (label.startsWith("Platform")) return Crown;
   if (label.startsWith("Organization")) return Building2;
+  if (label.startsWith("Partner")) return Handshake;
+  if (label.startsWith("Store")) return Store;
   return Users;
 }
 
@@ -50,7 +52,7 @@ export default function SuperadminLogin() {
       toast.error(res.error ?? "Sign-in failed.");
       return;
     }
-    toast.success("Signed in to Superadmin Console");
+    toast.success("Signed in");
     navigate(from, { replace: true });
   };
 
@@ -82,14 +84,16 @@ export default function SuperadminLogin() {
               Govern every tenant, role and module from one rail.
             </h1>
             <p className="text-sm text-slate-400 mt-3 max-w-md">
-              Sign in as a platform super admin, an organization admin, or a tenant admin — the workspace adapts to your scope automatically.
+              Sign in as a platform super admin, a partner, or an organization, tenant or store admin — the workspace adapts to your scope automatically.
             </p>
           </div>
           <div className="grid grid-cols-3 gap-3 mt-8">
             {[
               { i: Crown, l: "Platform", s: "All tenants" },
+              { i: Handshake, l: "Partner", s: "Your customers" },
               { i: Building2, l: "Organization", s: "Your tenant" },
-              { i: Users, l: "Tenant", s: "Your scope" },
+              { i: Users, l: "Tenant", s: "Your regions" },
+              { i: Store, l: "Store", s: "Your store" },
             ].map((p) => (
               <div key={p.l} className="rounded-lg border border-white/10 p-3 bg-white/[0.02]">
                 <p.i className="h-4 w-4 text-[hsl(217,91%,75%)] mb-2" />
@@ -111,7 +115,7 @@ export default function SuperadminLogin() {
             </div>
             <h2 className="text-2xl font-bold text-white">Sign in to Superadmin</h2>
             <p className="text-sm text-slate-400 mt-1">
-              Access the platform, organization or tenant workspace.
+              Access the platform, partner, organization, tenant or store workspace.
             </p>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -157,7 +161,7 @@ export default function SuperadminLogin() {
               <div className="h-px flex-1 bg-white/10" />
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2 max-h-[22rem] overflow-y-auto pr-1">
               {DEMO_ACCOUNTS.map((a) => {
                 const Icon = iconFor(a.label);
                 return (

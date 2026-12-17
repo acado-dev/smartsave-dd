@@ -72,6 +72,7 @@ export default function TenantsPage() {
   };
   const { session } = useSuperadminAuth();
   const isPlatform = !session || session.persona === "platform";
+  const isPartner = session?.persona === "partner";
   const [q, setQ] = useState("");
   const [channel, setChannel] = useState("all");
   const [format, setFormat] = useState("all");
@@ -130,14 +131,14 @@ export default function TenantsPage() {
     <div className="space-y-6">
       <div className="flex items-end justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-white">Tenants</h1>
+          <h1 className="text-3xl font-bold text-white">{isPartner ? "My Customers" : "Tenants"}</h1>
           <p className="text-sm text-slate-400 mt-1">
             {tenants.length} client organizations · {tenants.reduce((s, t) => s + t.storesCount, 0).toLocaleString()} stores
           </p>
         </div>
-        <Button onClick={openCreate} className="bg-[hsl(217,91%,60%)] hover:bg-[hsl(217,91%,55%)] text-white">
+        {!isPartner && <Button onClick={openCreate} className="bg-[hsl(217,91%,60%)] hover:bg-[hsl(217,91%,55%)] text-white">
           <Plus className="h-4 w-4 mr-2" /> Provision tenant
-        </Button>
+        </Button>}
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-3">
@@ -150,7 +151,7 @@ export default function TenantsPage() {
         <Kpi icon={AlertTriangle} label="Missing mandatory product" value={kpi.gaps} tone={kpi.gaps ? "bad" : undefined} onClick={() => setFilter("gap")} />
       </div>
 
-      <PartnerPortfolio partners={partners} tenants={tenants} products={customerProducts} skus={catalog.skus} platform={isPlatform} compact onPartner={(id) => { setPartner(id); setChannel("partner"); }} />
+      {!isPartner && <PartnerPortfolio partners={partners} tenants={tenants} products={customerProducts} skus={catalog.skus} platform={isPlatform} compact onPartner={(id) => { setPartner(id); setChannel("partner"); }} />}
 
       <div className="flex gap-3 items-center flex-wrap">
         <Select value={channel} onValueChange={(value) => { setChannel(value); setPartner("all"); }}>
@@ -200,7 +201,7 @@ export default function TenantsPage() {
                     <div className="text-[11px] text-slate-400">{t.industry} · {t.country}</div>
                   </div>
                 </div>
-                <DropdownMenu>
+                {!isPartner && <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button className="text-slate-500 hover:text-white p-1"><MoreVertical className="h-4 w-4" /></button>
                   </DropdownMenuTrigger>
@@ -214,7 +215,7 @@ export default function TenantsPage() {
                       <Trash2 className="h-3.5 w-3.5 mr-2" /> Delete tenant
                     </DropdownMenuItem>
                   </DropdownMenuContent>
-                </DropdownMenu>
+                </DropdownMenu>}
               </div>
 
               <div className="flex flex-wrap gap-2 mb-3">
@@ -308,14 +309,14 @@ export default function TenantsPage() {
                   </div>
                 </div>
                 <CustomerProductsPanel tenantId={selected.id} readOnly={!isPlatform} />
-                <div className="flex gap-2 pt-2">
+                {!isPartner && <div className="flex gap-2 pt-2">
                   <Button onClick={() => openEdit(selected)} variant="outline" className="flex-1 bg-transparent border-white/20 text-white hover:bg-white/5">
                     <Pencil className="h-3.5 w-3.5 mr-2" /> Edit tenant
                   </Button>
                   <Button onClick={() => toggleSuspend(selected)} className="flex-1 bg-[hsl(4,84%,55%)] hover:bg-[hsl(4,84%,50%)] text-white">
                     <Power className="h-3.5 w-3.5 mr-2" /> {selected.status === "active" ? "Suspend" : "Reactivate"}
                   </Button>
-                </div>
+                </div>}
               </div>
             </>
           )}

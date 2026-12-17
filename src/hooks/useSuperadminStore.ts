@@ -317,6 +317,9 @@ export const superadminActions = {
 // ─── Hook ─────────────────────────────────────────────────────────────
 const getSnapshot = () => state;
 
+/** Current partner master records, for sign-in outside React. */
+export const getSuperadminPartners = () => state.partners;
+
 export function useSuperadminStore() {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }

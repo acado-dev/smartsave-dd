@@ -1,3 +1,4 @@
+import { usePersonaGuard } from "@/hooks/usePersonaGuard";
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -74,6 +75,7 @@ function TreeNode({ node, depth, tenantLocations, onAddChild, onEdit, onDelete }
 }
 
 export default function OrganizationTree() {
+  usePersonaGuard("organization");
   const { tenants, locations, partners } = useSuperadminStore();
   const { session } = useSuperadminAuth();
   const platform = session?.persona === "platform";
@@ -140,7 +142,7 @@ export default function OrganizationTree() {
               <div className="flex flex-wrap gap-2"><Badge variant="outline">{tenantCommercial(current).storeFormat === "single" ? "Single store" : "Chain of stores"}</Badge><Badge variant="outline">{current.status}</Badge><Badge variant="outline">{tenantCommercial(current).salesChannel === "partner" ? "Partner-sourced" : "Direct customer"}</Badge></div>
               {tenantCommercial(current).salesChannel === "partner" && <div className="text-sm break-words"><span className="font-semibold">{partner?.name ?? current.partnerName ?? "Unassigned partner"}</span>{partner && <p className="text-xs text-muted-foreground">{partner.type} · {partner.status} · {partner.country || "—"}</p>}{platform && partner && <Button asChild variant="link" size="sm" className="px-0"><Link to={`/superadmin/partners?partner=${encodeURIComponent(partner.id)}`}>View partner dashboard</Link></Button>}</div>}
               <div className="text-xs text-muted-foreground">{current.storesCount.toLocaleString()} customer stores · {tenantLocations.filter(l => l.type === "Store").length} stores configured in this tree</div>
-              {session?.persona !== "tenant" && <><div className="grid grid-cols-2 xl:grid-cols-4 gap-3 text-sm"><div><div className="font-semibold">{deployment.cloud} Cloud / {deployment.onPrem} On-Prem</div><div className="text-xs text-muted-foreground">Ithina Core store licences</div></div><div><div className="font-semibold">{hw.displaysActive.toLocaleString()} / {hw.displaysTotal.toLocaleString()}</div><div className="text-xs text-muted-foreground">Displays active / total</div></div><div><div className="font-semibold">{hw.dcomActive} / {hw.dcomTotal}</div><div className="text-xs text-muted-foreground">D.COM active / total</div></div><div><div className="font-semibold">{health.renewals.length} renewals · {health.expired} expired</div><div className="text-xs text-muted-foreground">Tenant licences · next 90 days</div></div></div><LicenseMixChips groups={licenseMix(catalog, [current.id])} /></>}
+              {(session?.persona === "platform" || session?.persona === "organization") && <><div className="grid grid-cols-2 xl:grid-cols-4 gap-3 text-sm"><div><div className="font-semibold">{deployment.cloud} Cloud / {deployment.onPrem} On-Prem</div><div className="text-xs text-muted-foreground">Ithina Core store licences</div></div><div><div className="font-semibold">{hw.displaysActive.toLocaleString()} / {hw.displaysTotal.toLocaleString()}</div><div className="text-xs text-muted-foreground">Displays active / total</div></div><div><div className="font-semibold">{hw.dcomActive} / {hw.dcomTotal}</div><div className="text-xs text-muted-foreground">D.COM active / total</div></div><div><div className="font-semibold">{health.renewals.length} renewals · {health.expired} expired</div><div className="text-xs text-muted-foreground">Tenant licences · next 90 days</div></div></div><LicenseMixChips groups={licenseMix(catalog, [current.id])} /></>}
             </div>}
             {roots.length === 0
               ? <div className="text-sm text-muted-foreground py-6">{current ? "No organization nodes configured for this tenant." : "No tenant selected."}</div>

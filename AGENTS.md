@@ -4,3 +4,5 @@
 - Seed partner examples through a one-time additive demo-store migration; preserve saved attribution and mark completion so later user edits are not reapplied.
 - Reuse PartnerPortfolio for tenant and workspace partner contribution, deriving reports only from passed scoped tenants; partner detail links use stable master IDs in URL parameters.
 - Organization Tree groups tenant selection by commercial partner without adding partners to the access hierarchy; distinguish configured store nodes from customer store totals and show tenant licence summaries only to platform/organization personas.
+- Superadmin personas are platform, partner, organization, tenant and store; partner sign-in resolves from the Partner Master contact email and every screen reads data through useScopedSuperadminStore plus canAccess/usePersonaGuard, so scope rules live in one place.
+- Workspace alerts are derived by the pure buildAlerts in src/lib/workspaceAlerts.ts from already-scoped data (never stored), so the dashboard panel and header bell always agree.

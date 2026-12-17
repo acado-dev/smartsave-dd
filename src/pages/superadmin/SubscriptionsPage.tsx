@@ -61,7 +61,7 @@ export default function SubscriptionsPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-white">Subscriptions</h1>
-          <p className="text-sm text-slate-400">Products and subscriptions held by {isPlatform ? "every organisation and tenant" : "your organisation"}, from the E-Com portal and Salesforce.</p>
+          <p className="text-sm text-slate-400">Products and subscriptions held by {isPlatform ? "every organisation and tenant" : session?.persona === "partner" ? "the customers you have brought to Ithina" : "your organisation"}, from the E-Com portal and Salesforce.</p>
         </div>
         {isPlatform && <Button onClick={() => setMapOpen(true)} className="bg-[hsl(217,91%,60%)] hover:bg-[hsl(217,91%,55%)] text-white"><Plus className="h-4 w-4 mr-1.5" /> Map subscription</Button>}
       </div>

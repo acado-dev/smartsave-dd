@@ -53,6 +53,8 @@ const access: Item[] = [
   { title: "Guardrails", url: "/superadmin/guardrails", icon: GitBranch, section: "guardrails" },
 ];
 
+const partnerTitles: Record<string, string> = { dashboard: "Partner Dashboard", tenants: "My Customers", partners: "My Portfolio" };
+
 const compliance: Item[] = [
   { title: "Audit Log", url: "/superadmin/audit", icon: ScrollText, section: "audit" },
 ];
@@ -95,7 +97,7 @@ export function SuperadminSidebar() {
                     className={cls(isActive(item.url, item.end))}
                   >
                     <item.icon className="h-4 w-4 shrink-0" />
-                    {!collapsed && <span className="text-sm">{item.title}</span>}
+                    {!collapsed && <span className="text-sm">{persona === "partner" ? partnerTitles[item.section] ?? item.title : item.title}</span>}
                   </NavLink>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -110,6 +112,8 @@ export function SuperadminSidebar() {
     persona === "platform" ? "Superadmin Console"
     : persona === "organization" ? "Organization Console"
     : persona === "tenant" ? "Tenant Console"
+    : persona === "partner" ? "Partner Workspace"
+    : persona === "store" ? "Store Console"
     : "Superadmin Console";
 
   return (
@@ -129,7 +133,7 @@ export function SuperadminSidebar() {
               {personaLabel}
             </div>
             {session && session.persona !== "platform" && (
-              <div className="text-[10px] text-slate-400 truncate max-w-full">{session.tenantName}</div>
+              <div className="text-[10px] text-slate-400 truncate max-w-full">{session.tenantName}{session.scopeName ? ` · ${session.scopeName}` : ""}</div>
             )}
           </div>
         )}

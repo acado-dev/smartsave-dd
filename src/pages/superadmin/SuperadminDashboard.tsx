@@ -15,6 +15,9 @@ import { ShieldCheck, Cpu, Sparkles, Plug } from "lucide-react";
 import { CalendarClock, AlertTriangle, Gauge, Package, RefreshCw } from "lucide-react";
 import { PartnerPortfolio } from "@/components/superadmin/PartnerPortfolio";
 import { tenantDeploymentLabel } from "@/lib/tenantCommercial";
+import { AlertsPanel } from "@/components/superadmin/AlertsPanel";
+import PartnerDashboard from "./PartnerDashboard";
+import StoreDashboard from "./StoreDashboard";
 
 const KPI = ({
   label, value, sub, icon: Icon, accent = "blue", trend,
@@ -50,6 +53,13 @@ const KPI = ({
 };
 
 export default function SuperadminDashboard() {
+  const { session } = useSuperadminAuth();
+  if (session?.persona === "partner") return <PartnerDashboard />;
+  if (session?.persona === "store") return <StoreDashboard />;
+  return <MainDashboard />;
+}
+
+function MainDashboard() {
   const navigate = useNavigate();
   const { session } = useSuperadminAuth();
   const { tenants, partners, users, audit, guardrails, roles, locations } = useScopedSuperadminStore();
@@ -90,7 +100,7 @@ export default function SuperadminDashboard() {
   const headlineSub =
     persona === "platform" ? "Govern every tenant, module, role and approval rail across Ithina."
     : persona === "organization" ? `Manage users, roles, org tree and modules across ${session?.tenantName}.`
-    : `Manage users and roles within your assigned scope at ${session?.tenantName}.`;
+    : `Manage users and roles within ${session?.scopeName || "your assigned scope"} at ${session?.tenantName}.`;
 
   const tArr = (id: string) => portfolioSummary(catalog, [id]);
   const topTenants = [...tenants].sort((a, b) => tArr(b.id).live - tArr(a.id).live).slice(0, 5);
@@ -129,7 +139,7 @@ export default function SuperadminDashboard() {
           <KPI label="Your tenant" value={session?.tenantName ?? "—"} sub={tenants[0]?.tier ?? "—"} icon={Building2} accent="blue" />
         )}
         <KPI label={persona === "platform" ? "Platform users" : "Users in scope"} value={users.length.toLocaleString()} sub={persona === "platform" ? "across all tenants" : "managed by you"} icon={Users} accent="purple" />
-        <KPI label="Stores in scope" value={totalStores.toLocaleString()} sub={persona === "platform" ? `${tenants.length} tenants` : `${locations.filter((l) => l.type === "Region").length} regions`} icon={Store} accent="teal" />
+        <KPI label="Stores in scope" value={totalStores.toLocaleString()} sub={persona === "platform" ? `${tenants.length} tenants` : persona === "tenant" && session?.scopeName ? session.scopeName : `${locations.filter((l) => l.type === "Region").length} regions`} icon={Store} accent="teal" />
         {persona !== "platform" && (
           <KPI label="Org nodes" value={locations.length} sub="HQ · regions · stores" icon={Server} accent="green" />
         )}
@@ -195,23 +205,7 @@ export default function SuperadminDashboard() {
         </Card>
 
         <div className="space-y-6">
-          <Card className="bg-white/5 border-white/10">
-            <CardHeader className="pb-3"><CardTitle className="text-white text-base flex items-center gap-2"><AlertTriangle className="h-4 w-4" /> Attention needed</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-xs">
-              {ps.gaps.length === 0 && ps.highUsage.length === 0 && ps.expired === 0 && <div className="text-slate-500">Nothing needs attention.</div>}
-              {ps.gaps.map((g) => (
-                <div key={g.tenantId} onClick={() => navigate("/superadmin/tenants")} className="cursor-pointer p-2 rounded border border-[hsl(4,84%,55%)]/30 bg-[hsl(4,84%,55%)]/10 text-[hsl(4,84%,80%)]">
-                  {tName(g.tenantId)} — missing mandatory {g.gaps.map((x) => x.name).join(", ")}
-                </div>
-              ))}
-              {ps.highUsage.map(({ c, k }) => (
-                <div key={c.id} className="p-2 rounded border border-amber-500/30 bg-amber-500/10 text-amber-200 flex items-center gap-2">
-                  <Gauge className="h-3 w-3" /> {tName(c.tenantId)} · {k.name} at {Math.round((c.used! / c.quantity) * 100)}% of license
-                </div>
-              ))}
-              {ps.expired > 0 && <div className="p-2 rounded border border-white/10 bg-white/5 text-slate-300">{ps.expired} subscription(s) expired</div>}
-            </CardContent>
-          </Card>
+          <AlertsPanel title={persona === "platform" ? "Platform alerts" : persona === "organization" ? "Organization alerts" : "Alerts in your scope"} />
         </div>
       </div>
 

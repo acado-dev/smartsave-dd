@@ -1,7 +1,7 @@
 import { Outlet, useNavigate } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { SuperadminSidebar } from "@/components/navigation/SuperadminSidebar";
-import { Menu, Bell, Search, Crown, Building2, Users, LogOut, Sun, Moon } from "lucide-react";
+import { Menu, Bell, Search, Crown, Building2, Users, LogOut, Sun, Moon, Handshake, Store } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { SuperadminErrorBoundary } from "@/components/superadmin/SuperadminErrorBoundary";
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useSuperadminAuth } from "@/contexts/SuperadminAuthContext";
 import { useSuperadminTheme } from "@/contexts/SuperadminThemeContext";
+import { useWorkspaceAlerts } from "@/hooks/useWorkspaceAlerts";
 
 interface Props {
   children?: React.ReactNode;
@@ -24,6 +25,8 @@ const personaMeta: Record<string, { label: string; icon: any; color: string }> =
   platform: { label: "PLATFORM", icon: Crown, color: "hsl(217,91%,60%)" },
   organization: { label: "ORGANIZATION", icon: Building2, color: "hsl(187,70%,42%)" },
   tenant: { label: "TENANT", icon: Users, color: "hsl(262,60%,55%)" },
+  partner: { label: "PARTNER", icon: Handshake, color: "hsl(32,95%,50%)" },
+  store: { label: "STORE", icon: Store, color: "hsl(142,60%,42%)" },
 };
 
 export function SuperadminLayout({ children }: Props) {
@@ -31,6 +34,8 @@ export function SuperadminLayout({ children }: Props) {
   const { session, signOut } = useSuperadminAuth();
   const { theme, toggleTheme } = useSuperadminTheme();
   const meta = personaMeta[session?.persona ?? "platform"];
+  const alerts = useWorkspaceAlerts();
+  const urgent = alerts.filter((a) => a.severity === "critical").length;
   const PersonaIcon = meta.icon;
 
   const initials = session
@@ -41,7 +46,11 @@ export function SuperadminLayout({ children }: Props) {
     ? "Ithina · Superadmin Console"
     : session.persona === "platform"
       ? "Ithina · Superadmin Governance Console"
-      : `Ithina · ${session.tenantName}${session.persona === "tenant" ? " · " + session.primaryRoleName : " Admin"}`;
+      : session.persona === "partner"
+        ? `Ithina · ${session.tenantName} · Partner Workspace`
+        : session.persona === "organization"
+          ? `Ithina · ${session.tenantName} Admin`
+          : `Ithina · ${session.tenantName} · ${session.scopeName || session.primaryRoleName}`;
 
   return (
     <SidebarProvider>
@@ -75,7 +84,7 @@ export function SuperadminLayout({ children }: Props) {
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                   <Input
-                    placeholder="Search tenants, users, roles…"
+                    placeholder={session?.persona === "partner" ? "Search customers, subscriptions…" : "Search tenants, users, roles…"}
                     className="pl-9 h-9 bg-white/5 border-white/10 text-slate-200 placeholder:text-slate-500"
                   />
                 </div>
@@ -92,10 +101,26 @@ export function SuperadminLayout({ children }: Props) {
                     <Moon className="h-4 w-4 text-slate-300" />
                   )}
                 </button>
-                <button className="relative p-2 rounded-lg hover:bg-white/5">
-                  <Bell className="h-4 w-4 text-slate-300" />
-                  <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[hsl(4,84%,55%)]" />
-                </button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button className="relative p-2 rounded-lg hover:bg-white/5" aria-label={`Alerts: ${alerts.length}`}>
+                      <Bell className="h-4 w-4 text-slate-300" />
+                      {urgent > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center">{urgent}</span>}
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-2rem)] bg-popover text-popover-foreground border-border">
+                    <DropdownMenuLabel>Alerts · {alerts.length}</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {alerts.length === 0 && <div className="px-2 py-3 text-sm text-muted-foreground">Nothing needs attention.</div>}
+                    {alerts.slice(0, 6).map((a) => (
+                      <DropdownMenuItem key={a.id} className="cursor-pointer items-start gap-2" onClick={() => navigate(a.route ?? "/superadmin")}>
+                        <span className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${a.severity === "critical" ? "bg-destructive" : a.severity === "warning" ? "bg-warning" : "bg-accent"}`} />
+                        <span className="min-w-0"><span className="block text-sm break-words">{a.title}</span><span className="block text-xs text-muted-foreground break-words">{a.detail}</span></span>
+                      </DropdownMenuItem>
+                    ))}
+                    {alerts.length > 6 && <DropdownMenuItem className="cursor-pointer text-xs text-muted-foreground" onClick={() => navigate("/superadmin")}>View all {alerts.length} alerts on the dashboard</DropdownMenuItem>}
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button className="flex items-center gap-2 rounded-lg p-1 hover:bg-white/5">

@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Plus, Pencil, ArrowLeft, Building2, Store, Package, CalendarClock, AlertTriangle, Download } from "lucide-react";
 import type { Partner } from "@/data/superadminData";
-import { useSuperadminStore } from "@/hooks/useSuperadminStore";
+import { useScopedSuperadminStore } from "@/lib/superadminScope";
+import { useSuperadminAuth } from "@/contexts/SuperadminAuthContext";
 import { useCatalogStore, nodePath, isMandatory } from "@/hooks/useCatalogStore";
 import { partnerReport } from "@/lib/partnerReporting";
 import { licenseMix, hardwareStats, coreDeployment } from "@/lib/subscriptionSummary";
@@ -21,10 +22,12 @@ const count = (n: number) => n.toLocaleString();
 
 export default function PartnersPage() {
   const allowed = usePersonaGuard("partners");
-  const { partners, tenants } = useSuperadminStore();
+  const { partners, tenants } = useScopedSuperadminStore();
+  const { session } = useSuperadminAuth();
+  const own = session?.persona === "partner";
   const cat = useCatalogStore();
   const [searchParams, setSearchParams] = useSearchParams();
-  const selectedId = searchParams.get("partner");
+  const selectedId = own ? session?.partnerId ?? null : searchParams.get("partner");
   const setSelectedId = (id: string | null) => setSearchParams(id ? { partner: id } : {});
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
@@ -52,10 +55,11 @@ export default function PartnersPage() {
   };
   return <div className="space-y-6 text-foreground">
     <header className="flex flex-wrap gap-3 items-start justify-between">
-      <div>{selected && <Button variant="ghost" size="sm" onClick={() => { setSelectedId(null); setLineFilter('all'); }}><ArrowLeft className="h-4 w-4 mr-2" />All partners</Button>}<h1 className="text-3xl font-bold break-words">{selected?.name ?? 'Partner Master'}</h1><p className="text-muted-foreground text-sm mt-1">{selected ? `${selected.type} · ${selected.country || 'Country not set'} · Partner since ${selected.createdAt}` : `${partners.length} partners · ${reports.reduce((s, x) => s + x.r.customers.length, 0)} customers brought`}</p></div>
-      <Button onClick={() => edit(selected ?? null)}>{selected ? <Pencil className="h-4 w-4 mr-2" /> : <Plus className="h-4 w-4 mr-2" />}{selected ? 'Edit partner' : 'Add partner'}</Button>
+      <div>{selected && !own && <Button variant="ghost" size="sm" onClick={() => { setSelectedId(null); setLineFilter('all'); }}><ArrowLeft className="h-4 w-4 mr-2" />All partners</Button>}<h1 className="text-3xl font-bold break-words">{selected?.name ?? 'Partner Master'}</h1><p className="text-muted-foreground text-sm mt-1">{selected ? `${selected.type} · ${selected.country || 'Country not set'} · Partner since ${selected.createdAt}` : `${partners.length} partners · ${reports.reduce((s, x) => s + x.r.customers.length, 0)} customers brought`}</p></div>
+      {!own && <Button onClick={() => edit(selected ?? null)}>{selected ? <Pencil className="h-4 w-4 mr-2" /> : <Plus className="h-4 w-4 mr-2" />}{selected ? 'Edit partner' : 'Add partner'}</Button>}
     </header>
-    {!selected && <>
+    {own && !selected && <p className="py-12 text-center text-muted-foreground">Your partner record is no longer available.</p>}
+    {!selected && !own && <>
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <Stat label="Active partners" value={partners.filter((p) => p.status === 'active').length} />
         <Stat label="Stores brought" value={count(reports.reduce((s, x) => s + x.r.stores, 0))} />

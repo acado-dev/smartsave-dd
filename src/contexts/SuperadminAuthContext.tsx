@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from "react";
-import { users as seedUsers, roles as seedRoles, tenants as seedTenants } from "@/data/superadminData";
+import { users as seedUsers, roles as seedRoles, tenants as seedTenants, locations as seedLocations } from "@/data/superadminData";
+import { getSuperadminPartners } from "@/hooks/useSuperadminStore";
 
-export type Persona = "platform" | "organization" | "tenant";
+export type Persona = "platform" | "partner" | "organization" | "tenant" | "store";
 
 export interface SuperadminSession {
   userId: string;
@@ -14,6 +15,10 @@ export interface SuperadminSession {
   /** Restricted to these org-tree nodes for the tenant persona; empty for org/platform */
   locationIds: string[];
   primaryRoleName: string;
+  /** Set for the partner persona: the partner master record this login belongs to. */
+  partnerId?: string;
+  /** Human-readable scope: region / store names for tenant and store admins. */
+  scopeName?: string;
 }
 
 interface Ctx {
@@ -27,25 +32,51 @@ const AuthCtx = createContext<Ctx | null>(null);
 
 export const DEMO_ACCOUNTS: { email: string; label: string; sub: string }[] = [
   { email: "anjali@ithina.ai", label: "Platform Super Admin", sub: "All tenants · governance · audit" },
+  { email: "morgan@northstar.example", label: "Partner — Northstar Retail Solutions", sub: "Your customers, stores & renewals" },
+  { email: "alex@europa.example", label: "Partner — Europa Store Systems", sub: "Your customers, stores & renewals" },
+  { email: "jamie@highstreet.example", label: "Partner — High Street Connect", sub: "Your customers, stores & renewals" },
   { email: "marcus.t@bucees.com", label: "Organization Admin — Buc-ee's", sub: "Tenant-wide scope" },
   { email: "a.kowalski@zabka.pl", label: "Organization Admin — Żabka Group", sub: "Tenant-wide scope" },
   { email: "priya@smartstore.io", label: "Organization Admin — SmartStore", sub: "Tenant-wide scope" },
   { email: "j.cole@bucees.com", label: "Tenant Admin — Buc-ee's · Texas", sub: "Region-scoped users & roles" },
   { email: "p.nowak@zabka.pl", label: "Tenant Admin — Żabka · Warsaw + Kraków", sub: "Region-scoped users & roles" },
+  { email: "t.vaughn@bucees.com", label: "Store Admin — Buc-ee's #101 New Braunfels", sub: "One store · team & alerts" },
+  { email: "m.lis@zabka.pl", label: "Store Admin — Żabka W-001 Mokotów", sub: "One store · team & alerts" },
 ];
 
 function buildSession(email: string): SuperadminSession | null {
   const user = seedUsers.find((u) => u.email.toLowerCase() === email.toLowerCase());
-  if (!user) return null;
+  if (!user) {
+    // Partner logins come from the Partner Master contact email; inactive partners cannot sign in.
+    const partner = getSuperadminPartners().find((p) => p.contactEmail && p.contactEmail.toLowerCase() === email.toLowerCase());
+    if (!partner || partner.status !== "active") return null;
+    return {
+      userId: `partner-user-${partner.id}`,
+      email: partner.contactEmail,
+      name: partner.primaryContact || partner.name,
+      persona: "partner",
+      tenantId: "",
+      tenantName: partner.name,
+      locationIds: [],
+      primaryRoleName: `${partner.type} Partner`.replace("Partner Partner", "Partner"),
+      partnerId: partner.id,
+    };
+  }
   const primaryRole = seedRoles.find((r) => r.id === user.roleIds[0]);
   let persona: Persona = "tenant";
   if (primaryRole?.id === "r-super" || primaryRole?.id === "r-platform" || primaryRole?.id === "r-support" || primaryRole?.id === "r-module") {
     persona = "platform";
   } else if (primaryRole?.id === "r-owner") {
     persona = "organization";
+  } else if (primaryRole?.id === "r-store-mgr") {
+    persona = "store";
   } else {
     persona = "tenant";
   }
+  const scoped = persona === "tenant" || persona === "store";
+  const scopeName = scoped
+    ? user.locationIds.map((id) => seedLocations.find((l) => l.id === id)?.name).filter(Boolean).join(" + ")
+    : undefined;
   const tenant = seedTenants.find((t) => t.id === user.tenantId);
   return {
     userId: user.id,
@@ -54,8 +85,9 @@ function buildSession(email: string): SuperadminSession | null {
     persona,
     tenantId: user.tenantId,
     tenantName: user.tenantId === "platform" ? "Ithina Platform" : tenant?.name ?? user.tenantId,
-    locationIds: persona === "tenant" ? user.locationIds : [],
+    locationIds: scoped ? user.locationIds : [],
     primaryRoleName: primaryRole?.name ?? "User",
+    scopeName,
   };
 }
 
@@ -98,7 +130,7 @@ export function SuperadminAuthProvider({ children }: { children: ReactNode }) {
       session,
       signIn: (email) => {
         const s = buildSession(email.trim());
-        if (!s) return { ok: false, error: "No matching superadmin user found for that email." };
+        if (!s) return { ok: false, error: "No matching user or active partner found for that email." };
         setSession(s);
         return { ok: true };
       },

@@ -1,3 +1,4 @@
+import { usePersonaGuard } from "@/hooks/usePersonaGuard";
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +15,7 @@ const resultStyle: Record<string, string> = {
 };
 
 export default function AuditLog() {
+  usePersonaGuard("audit");
   const { audit } = useSuperadminStore();
   const [q, setQ] = useState("");
   const [result, setResult] = useState("all");

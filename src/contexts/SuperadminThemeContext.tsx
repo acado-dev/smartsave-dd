@@ -33,13 +33,20 @@ export function SuperadminThemeProvider({ children }: { children: React.ReactNod
     root.classList.toggle("superadmin-light", theme === "light");
     // Keep token-based components (cards, badges, muted text) in sync:
     // superadmin dark mode needs the dark design tokens, light mode the light ones.
-    root.classList.toggle("dark", theme === "dark");
+    const sync = () => {
+      if (root.classList.contains("dark") !== (theme === "dark")) root.classList.toggle("dark", theme === "dark");
+    };
+    sync();
+    // The app-wide theme provider also writes this class when it mounts; keep ours in force while here.
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
     try {
       localStorage.setItem(STORAGE_KEY, theme);
     } catch {
       /* storage unavailable */
     }
     return () => {
+      observer.disconnect();
       root.classList.remove("superadmin-light");
       root.classList.toggle("dark", hadDark);
     };

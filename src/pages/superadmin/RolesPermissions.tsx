@@ -1,3 +1,4 @@
+import { usePersonaGuard } from "@/hooks/usePersonaGuard";
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +22,7 @@ const actionColor: Record<PermissionAction, string> = {
 };
 
 export default function RolesPermissions() {
+  usePersonaGuard("roles");
   const { roles } = useSuperadminStore();
   const [tab, setTab] = useState<"roles" | "matrix">("roles");
   const [selectedId, setSelectedId] = useState<string>(roles[0]?.id ?? "");
