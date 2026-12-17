@@ -183,6 +183,8 @@ import SuperadminGenerateLead from "./pages/superadmin/GenerateLead";
 import SuperadminLeadForm from "./pages/superadmin/LeadForm";
 import SuperadminSupport from "./pages/superadmin/ContactSupport";
 import SuperadminPortfolio from "./pages/superadmin/MyPortfolio";
+import SuperadminTraining from "./pages/superadmin/TrainingCertifications";
+import SuperadminLibrary from "./pages/superadmin/ContentLibrary";
 import SuperadminLogin from "./pages/superadmin/SuperadminLogin";
 import { SuperadminAuthProvider } from "./contexts/SuperadminAuthContext";
 import { RequireSuperadminAuth } from "./components/superadmin/RequireSuperadminAuth";
@@ -476,6 +478,8 @@ const App = () => (
                 <Route path="lead" element={<SuperadminGenerateLead />} />
                 <Route path="support" element={<SuperadminSupport />} />
                 <Route path="portfolio" element={<SuperadminPortfolio />} />
+                <Route path="training" element={<SuperadminTraining />} />
+                <Route path="library" element={<SuperadminLibrary />} />
               </Route>
             </Route>
           </Route>

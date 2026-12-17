@@ -15,6 +15,8 @@ import {
   UserPlus,
   LifeBuoy,
   Contact,
+  GraduationCap,
+  Library,
 } from "lucide-react";
 import ithinaLogoWhite from "@/assets/ithina-logo-white.png";
 import ithinaLogoDark from "@/assets/ithina-logo.png";
@@ -53,6 +55,11 @@ const commercial: Item[] = [
   { title: "Subscriptions", url: "/superadmin/subscriptions", icon: CreditCard, section: "subscriptions" },
   { title: "Product Catalogue", url: "/superadmin/catalogue", icon: LayoutGrid, section: "catalogue" },
   { title: "Generate Lead", url: "/superadmin/lead", icon: UserPlus, section: "lead" },
+];
+
+const enablement: Item[] = [
+  { title: "Training & Certifications", url: "/superadmin/training", icon: GraduationCap, section: "training" },
+  { title: "Content Library", url: "/superadmin/library", icon: Library, section: "library" },
 ];
 
 const account: Item[] = [
@@ -158,6 +165,7 @@ export function SuperadminSidebar() {
         {renderGroup("Commercial", commercial)}
         {renderGroup("Access Control", access)}
         {renderGroup("Compliance", compliance)}
+        {renderGroup("Enablement", enablement)}
         {renderGroup("Support & Account", account)}
       </SidebarContent>
     </Sidebar>
