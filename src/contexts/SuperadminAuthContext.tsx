@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from "react";
 import { users as seedUsers, roles as seedRoles, tenants as seedTenants, locations as seedLocations } from "@/data/superadminData";
+import { partnerRole } from "@/lib/partnerRole";
 import { getSuperadminPartners } from "@/hooks/useSuperadminStore";
 
 export type Persona = "platform" | "partner" | "organization" | "tenant" | "store";
@@ -58,7 +59,7 @@ function buildSession(email: string): SuperadminSession | null {
       tenantId: "",
       tenantName: partner.name,
       locationIds: [],
-      primaryRoleName: `${partner.type} Partner`.replace("Partner Partner", "Partner"),
+      primaryRoleName: partnerRole(partner.type),
       partnerId: partner.id,
     };
   }

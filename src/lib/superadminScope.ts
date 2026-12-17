@@ -102,15 +102,21 @@ export function canAccess(
     | "products"
     | "subscriptions"
     | "partners"
-    | "stores",
+    | "stores"
+    | "catalogue"
+    | "lead"
+    | "support"
+    | "portfolio",
   persona: SuperadminSession["persona"] | undefined,
 ) {
-  if (!persona || persona === "platform") return true;
+  // Self-service pages for partners and customers; the platform manages the same data in its own screens.
+  const selfService = ["catalogue", "lead", "support", "portfolio"].includes(section);
+  if (!persona || persona === "platform") return !selfService;
   if (persona === "organization") {
-    return ["dashboard", "tenants", "organization", "users", "roles", "modules", "audit", "subscriptions", "stores"].includes(section);
+    return ["dashboard", "tenants", "organization", "users", "roles", "modules", "audit", "subscriptions", "stores", "catalogue", "support", "portfolio"].includes(section);
   }
-  if (persona === "partner") return ["dashboard", "tenants", "subscriptions", "partners", "stores"].includes(section);
-  if (persona === "store") return ["dashboard", "organization", "users", "audit"].includes(section);
+  if (persona === "partner") return ["dashboard", "tenants", "subscriptions", "partners", "stores", "catalogue", "lead", "support", "portfolio"].includes(section);
+  if (persona === "store") return ["dashboard", "organization", "users", "audit", "support"].includes(section);
   // tenant
-  return ["dashboard", "organization", "users", "roles", "audit", "subscriptions", "stores"].includes(section);
+  return ["dashboard", "organization", "users", "roles", "audit", "subscriptions", "stores", "catalogue", "support", "portfolio"].includes(section);
 }

@@ -63,7 +63,8 @@ export interface Tenant {
 export interface Partner {
   id: string;
   name: string;
-  type: "Distributor" | "Reseller" | "System Integrator" | "Referral Partner";
+  /** Current roles first; the last three are older values kept so saved records stay valid. */
+  type: "Implementation Partner" | "Lead Generator" | "Reseller" | "Distributor" | "System Integrator" | "Referral Partner";
   country: string;
   primaryContact: string;
   contactEmail: string;

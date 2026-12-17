@@ -178,6 +178,11 @@ import SuperadminProducts from "./pages/superadmin/ProductConfiguration";
 import SuperadminSubscriptions from "./pages/superadmin/SubscriptionsPage";
 import SuperadminPartners from "./pages/superadmin/PartnersPage";
 import SuperadminStores from "./pages/superadmin/StoreExplorer";
+import SuperadminCatalogue from "./pages/superadmin/ProductCatalogue";
+import SuperadminGenerateLead from "./pages/superadmin/GenerateLead";
+import SuperadminLeadForm from "./pages/superadmin/LeadForm";
+import SuperadminSupport from "./pages/superadmin/ContactSupport";
+import SuperadminPortfolio from "./pages/superadmin/MyPortfolio";
 import SuperadminLogin from "./pages/superadmin/SuperadminLogin";
 import { SuperadminAuthProvider } from "./contexts/SuperadminAuthContext";
 import { RequireSuperadminAuth } from "./components/superadmin/RequireSuperadminAuth";
@@ -453,6 +458,7 @@ const App = () => (
           <Route path="/superadmin" element={<SuperadminRouteShell />}>
             <Route path="login" element={<SuperadminLogin />} />
             <Route element={<RequireSuperadminAuth />}>
+              <Route path="lead-form" element={<SuperadminLeadForm />} />
               <Route element={<SuperadminLayout />}>
                 <Route index element={<SuperadminDashboard />} />
                 <Route path="tenants" element={<SuperadminTenants />} />
@@ -466,6 +472,10 @@ const App = () => (
                 <Route path="subscriptions" element={<SuperadminSubscriptions />} />
                 <Route path="partners" element={<SuperadminPartners />} />
                 <Route path="stores" element={<SuperadminStores />} />
+                <Route path="catalogue" element={<SuperadminCatalogue />} />
+                <Route path="lead" element={<SuperadminGenerateLead />} />
+                <Route path="support" element={<SuperadminSupport />} />
+                <Route path="portfolio" element={<SuperadminPortfolio />} />
               </Route>
             </Route>
           </Route>

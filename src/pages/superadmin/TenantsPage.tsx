@@ -1,3 +1,4 @@
+import { partnerRole } from "@/lib/partnerRole";
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -281,7 +282,7 @@ export default function TenantsPage() {
                     <dt className="text-muted-foreground">Customer format</dt><dd className="text-foreground">{tenantCommercial(selected).storeFormat === "single" ? "Single store" : "Chain of stores"} · {selected.storesCount.toLocaleString()} stores</dd>
                     <dt className="text-muted-foreground">Sales channel</dt><dd className="text-foreground">{tenantCommercial(selected).salesChannel === "partner" ? "Partner-sourced" : "Direct"}</dd>
                     {tenantCommercial(selected).salesChannel === "partner" && <><dt className="text-muted-foreground">Partner</dt><dd className="text-foreground break-words">{selected.partnerName || "Unassigned"}</dd></>}
-                    {selectedPartner && <><dt className="text-muted-foreground">Partner type / status</dt><dd className="text-foreground">{selectedPartner.type} · {selectedPartner.status}</dd><dt className="text-muted-foreground">Partner contact</dt><dd className="text-foreground break-words">{selectedPartner.primaryContact || "—"}<div className="text-xs text-muted-foreground">{selectedPartner.contactEmail}</div></dd></>}
+                    {selectedPartner && <><dt className="text-muted-foreground">Partner type / status</dt><dd className="text-foreground">{partnerRole(selectedPartner.type)} · {selectedPartner.status}</dd><dt className="text-muted-foreground">Partner contact</dt><dd className="text-foreground break-words">{selectedPartner.primaryContact || "—"}<div className="text-xs text-muted-foreground">{selectedPartner.contactEmail}</div></dd></>}
                   </dl>
                   {isPlatform && selectedPartner && <Button asChild variant="outline" size="sm"><Link to={`/superadmin/partners?partner=${encodeURIComponent(selectedPartner.id)}`}>View partner dashboard</Link></Button>}
                   <Button asChild variant="outline" size="sm" className="ml-0"><Link to={`/superadmin/stores?tenant=${encodeURIComponent(selected.id)}`}>Browse stores and subscriptions</Link></Button>

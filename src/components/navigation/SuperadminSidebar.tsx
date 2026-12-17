@@ -11,6 +11,10 @@ import {
   PackageSearch,
   CreditCard,
   Store,
+  LayoutGrid,
+  UserPlus,
+  LifeBuoy,
+  Contact,
 } from "lucide-react";
 import ithinaLogoWhite from "@/assets/ithina-logo-white.png";
 import ithinaLogoDark from "@/assets/ithina-logo.png";
@@ -47,6 +51,13 @@ const commercial: Item[] = [
   { title: "Partner Master", url: "/superadmin/partners", icon: Building2, section: "partners" },
   { title: "Product Configuration", url: "/superadmin/products", icon: PackageSearch, section: "products" },
   { title: "Subscriptions", url: "/superadmin/subscriptions", icon: CreditCard, section: "subscriptions" },
+  { title: "Product Catalogue", url: "/superadmin/catalogue", icon: LayoutGrid, section: "catalogue" },
+  { title: "Generate Lead", url: "/superadmin/lead", icon: UserPlus, section: "lead" },
+];
+
+const account: Item[] = [
+  { title: "Contact Support", url: "/superadmin/support", icon: LifeBuoy, section: "support" },
+  { title: "My Portfolio", url: "/superadmin/portfolio", icon: Contact, section: "portfolio" },
 ];
 
 const access: Item[] = [
@@ -55,7 +66,7 @@ const access: Item[] = [
   { title: "Guardrails", url: "/superadmin/guardrails", icon: GitBranch, section: "guardrails" },
 ];
 
-const partnerTitles: Record<string, string> = { dashboard: "Partner Dashboard", tenants: "My Customers", partners: "My Portfolio", stores: "Customer Stores" };
+const partnerTitles: Record<string, string> = { dashboard: "Partner Dashboard", tenants: "My Customers", stores: "Customer Stores" };
 
 const compliance: Item[] = [
   { title: "Audit Log", url: "/superadmin/audit", icon: ScrollText, section: "audit" },
@@ -79,7 +90,7 @@ export function SuperadminSidebar() {
       : "text-slate-300 hover:bg-white/5 hover:text-white border-l-2 border-transparent";
 
   const renderGroup = (label: string, items: Item[]) => {
-    const allowed = items.filter((i) => canAccess(i.section, persona));
+    const allowed = items.filter((i) => canAccess(i.section, persona) && !(persona === "partner" && i.section === "partners"));
     if (allowed.length === 0) return null;
     return (
       <SidebarGroup>
@@ -147,6 +158,7 @@ export function SuperadminSidebar() {
         {renderGroup("Commercial", commercial)}
         {renderGroup("Access Control", access)}
         {renderGroup("Compliance", compliance)}
+        {renderGroup("Support & Account", account)}
       </SidebarContent>
     </Sidebar>
   );

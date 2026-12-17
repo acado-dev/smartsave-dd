@@ -1,3 +1,4 @@
+import { partnerRole } from "@/lib/partnerRole";
 import { Link } from "react-router-dom";
 import { Handshake, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ export function PartnerPortfolio({ partners, tenants, products, skus, platform, 
     {compact ? <div className="flex flex-wrap gap-2">{reports.map(({ p, r }) => <Button key={p.id} variant="outline" size="sm" className="h-auto whitespace-normal text-left py-2" onClick={() => onPartner?.(p.id)}>{p.name} · {r.customers.length} tenants · {r.stores.toLocaleString()} stores</Button>)}</div> : <div className="overflow-x-auto">
       <table className="w-full text-sm"><thead><tr className="border-b border-border text-muted-foreground">{["Partner / channel", "Tenants / stores", "Products / subscriptions", "Renewals / expired"].map(h => <th key={h} className="text-left p-3 whitespace-nowrap font-medium">{h}</th>)}</tr></thead>
       <tbody>{reports.sort((a, b) => b.r.stores - a.r.stores).map(({ p, r }) => <tr key={p.id} className="border-b border-border align-top">
-        <td className="p-3 min-w-56">{platform ? <Button asChild variant="link" className="h-auto p-0 whitespace-normal text-left"><Link to={`/superadmin/partners?partner=${encodeURIComponent(p.id)}`}>{p.name}</Link></Button> : <span className="font-medium text-foreground">{p.name}</span>}<div className="text-xs text-muted-foreground mt-1">{p.type} · {p.country || "—"} <Badge variant="outline">{p.status}</Badge></div></td>
+        <td className="p-3 min-w-56">{platform ? <Button asChild variant="link" className="h-auto p-0 whitespace-normal text-left"><Link to={`/superadmin/partners?partner=${encodeURIComponent(p.id)}`}>{p.name}</Link></Button> : <span className="font-medium text-foreground">{p.name}</span>}<div className="text-xs text-muted-foreground mt-1">{partnerRole(p.type)} · {p.country || "—"} <Badge variant="outline">{p.status}</Badge></div></td>
         <td className="p-3 whitespace-nowrap">{r.customers.length} tenants · {r.stores.toLocaleString()} stores<div className="text-xs text-muted-foreground">{r.chains} chains · {r.singleStores} single stores</div></td>
         <td className="p-3 whitespace-nowrap">{r.products} active products<div className="text-xs text-muted-foreground">{r.subscriptions} active subscriptions</div></td>
         <td className="p-3 whitespace-nowrap"><span className={r.renewals.length ? "text-warning" : "text-foreground"}>{r.renewals.length} renewing ≤90d</span><div className="text-xs text-muted-foreground">{r.expired} expired licences</div></td>

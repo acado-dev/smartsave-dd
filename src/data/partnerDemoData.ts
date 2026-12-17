@@ -1,9 +1,9 @@
 import type { Partner, Tenant } from "./superadminData";
 
 export const demoPartners: Partner[] = [
-  { id: "partner-demo-northstar", name: "Northstar Retail Solutions (Demo)", type: "Distributor", country: "USA", primaryContact: "Morgan Ellis", contactEmail: "morgan@northstar.example", phone: "", status: "active", createdAt: "2025-04-15", notes: "Illustrative partner for North American grocery chains." },
-  { id: "partner-demo-europa", name: "Europa Store Systems (Demo)", type: "System Integrator", country: "France", primaryContact: "Alex Laurent", contactEmail: "alex@europa.example", phone: "", status: "active", createdAt: "2025-02-10", notes: "Illustrative partner for European convenience and hypermarket chains." },
-  { id: "partner-demo-highstreet", name: "High Street Connect (Demo)", type: "Reseller", country: "UK", primaryContact: "Jamie Clarke", contactEmail: "jamie@highstreet.example", phone: "", status: "active", createdAt: "2025-10-01", notes: "Illustrative partner for independent single-store retailers." },
+  { id: "partner-demo-northstar", name: "Northstar Retail Solutions (Demo)", type: "Reseller", country: "USA", primaryContact: "Morgan Ellis", contactEmail: "morgan@northstar.example", phone: "", status: "active", createdAt: "2025-04-15", notes: "Illustrative partner for North American grocery chains." },
+  { id: "partner-demo-europa", name: "Europa Store Systems (Demo)", type: "Implementation Partner", country: "France", primaryContact: "Alex Laurent", contactEmail: "alex@europa.example", phone: "", status: "active", createdAt: "2025-02-10", notes: "Illustrative partner for European convenience and hypermarket chains." },
+  { id: "partner-demo-highstreet", name: "High Street Connect (Demo)", type: "Lead Generator", country: "UK", primaryContact: "Jamie Clarke", contactEmail: "jamie@highstreet.example", phone: "", status: "active", createdAt: "2025-10-01", notes: "Illustrative partner for independent single-store retailers." },
 ];
 
 const tenantPartners: Record<string, string> = {
